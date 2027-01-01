@@ -33,7 +33,7 @@
 <h2 id="architecture">Architecture</h2>
 <p><strong>Components</strong></p>
 <ul>
-<li>Static front end (vanilla JS, with a small React/Vite layer for some pages) served from Vercel&#39;s CDN.</li>
+<li>One Next.js front end on Vercel: React renders each page on the server, then the browser takes over for the cart and checkout.</li>
 <li>More than 100 serverless API functions on Vercel: checkout, payments, tickets, wallet passes, QR validation, admin, scheduled jobs.</li>
 <li>libSQL on Turso as the system of record, with 94 versioned SQL migrations applied at deploy time.</li>
 <li>Stripe and PayPal for payments. Brevo for email. Apple Wallet and Google Wallet for passes. Sentry for errors.</li>
@@ -62,17 +62,17 @@ Scanner calls the validate endpoint. A compare-and-swap update marks the scan, s
 <li><strong>Reserve first, fulfil on a verified webhook.</strong> Stock is held for 30 minutes in an atomic batch, and tickets are only created when the provider confirms payment. Tradeoff: more moving parts than &quot;create ticket on redirect&quot;, and abandoned carts briefly hold stock (a cron releases them). In return, overselling needs a race that the database refuses.</li>
 <li><strong>Idempotency everywhere money moves.</strong> Raw payment events are stored before processing, and ticket creation is create-or-retrieve. Tradeoff: extra tables and some duplicated-looking writes. Benefit: webhook retries, double clicks and the success page racing the webhook are all safe.</li>
 <li><strong>Serverless plus SQLite-family database instead of servers.</strong> No machines to patch and cost near zero off-season. Tradeoff: cold starts, connection handling, and no automated down-migrations (SQLite DDL limits). I handle that with a promise-based lazy singleton for connections, a destructive-migration guard, and tiered backups.</li>
-<li><strong>Plain JavaScript front end.</strong> Smaller payload for people on phones in a crowd. Tradeoff: less structure than a framework, so I rely on contract tests that catch cross-file mistakes a framework would catch at compile time.</li>
+<li><strong>One Next.js app in place of hand-written pages.</strong> The site began as static HTML with plain JavaScript. In November 2026 I moved every page to React in one Next.js app. Pages still arrive as HTML, and the contract tests that catch cross-file mistakes stayed. Tradeoff: the original serverless functions still answer most API calls beside the new app, so the API has two homes for now.</li>
 <li><strong>Tests that prove gates fire.</strong> After several CI checks turned out to be green while testing nothing, I added tests for the gates themselves and fail-closed behavior on truncated runs. Tradeoff: more CI code to maintain.</li>
 </ol>
 <h2 id="stack">Stack</h2>
 <ul>
-<li>Front end: HTML/CSS/vanilla JS, React 19 + Vite for some pages</li>
+<li>Front end: Next.js, React 19 and CSS, with the original JavaScript cart</li>
 <li>Back end: Node 22 serverless functions on Vercel</li>
 <li>Data: Turso (libSQL), SQL migrations, Vercel Blob for backups</li>
 <li>Payments: Stripe, PayPal</li>
 <li>Email and passes: Brevo, Apple Wallet, Google Wallet</li>
-<li>Quality: Vitest (unit and integration), Playwright (E2E, axe accessibility), ESLint/HTMLHint/markdownlint, k6 load test, Sentry</li>
+<li>Quality: Vitest (unit and integration), Playwright (E2E, axe accessibility), ESLint/markdownlint, k6 load test, Sentry</li>
 <li>CI/CD: GitHub Actions, Vercel preview deployments</li>
 </ul>
 <h2 id="outcomes">Outcomes</h2>
